@@ -6301,6 +6301,10 @@ static const struct option args[] = {
 		.nlfunc	= nl_smodule,
 		.help	= "Set transceiver module settings",
 		.xhelp	= "		[ power-mode-policy high|auto ]\n"
+			  "		[ loopback-enabled FLAGS ]\n"
+			  "		  FLAGS: comma-separated list of:\n"
+			  "		    media-side-output, media-side-input,\n"
+			  "		    host-side-output, host-side-input\n"
 	},
 	{
 		.opts	= "--get-plca-cfg",

@@ -43,6 +43,29 @@ static const char *module_power_mode_name(u8 val)
 	}
 }
 
+static const struct flag_entry_u32 loopback_types[] = {
+	{ .name = "media-side-output", .flag = ETHTOOL_MODULE_LOOPBACK_TYPES_MEDIA_SIDE_OUTPUT },
+	{ .name = "media-side-input",  .flag = ETHTOOL_MODULE_LOOPBACK_TYPES_MEDIA_SIDE_INPUT },
+	{ .name = "host-side-output",  .flag = ETHTOOL_MODULE_LOOPBACK_TYPES_HOST_SIDE_OUTPUT },
+	{ .name = "host-side-input",   .flag = ETHTOOL_MODULE_LOOPBACK_TYPES_HOST_SIDE_INPUT },
+	{}
+};
+
+static void module_loopback_flags_to_str(uint32_t flags, char *buf, size_t len)
+{
+	size_t off = 0;
+	unsigned int i;
+
+	buf[0] = '\0';
+	for (i = 0; loopback_types[i].name; i++) {
+		if (!(flags & loopback_types[i].flag))
+			continue;
+		if (off)
+			off += snprintf(buf + off, len - off, ", ");
+		off += snprintf(buf + off, len - off, "%s", loopback_types[i].name);
+	}
+}
+
 int module_reply_cb(const struct nlmsghdr *nlhdr, void *data)
 {
 	const struct nlattr *tb[ETHTOOL_A_MODULE_MAX + 1] = {};
@@ -84,6 +107,28 @@ int module_reply_cb(const struct nlmsghdr *nlhdr, void *data)
 		val = mnl_attr_get_u8(tb[ETHTOOL_A_MODULE_POWER_MODE]);
 		print_string(PRINT_ANY, "power-mode",
 			     "power-mode: %s\n", module_power_mode_name(val));
+	}
+
+	if (tb[ETHTOOL_A_MODULE_LOOPBACK_CAPABILITIES]) {
+		uint32_t val;
+		char buf[128];
+
+		val = attr_get_uint(tb[ETHTOOL_A_MODULE_LOOPBACK_CAPABILITIES]);
+		module_loopback_flags_to_str(val, buf, sizeof(buf));
+		print_string(PRINT_ANY, "loopback-capabilities",
+			     "loopback-capabilities: %s\n",
+			     buf[0] ? buf : "none");
+	}
+
+	if (tb[ETHTOOL_A_MODULE_LOOPBACK_ENABLED]) {
+		uint32_t val;
+		char buf[128];
+
+		val = attr_get_uint(tb[ETHTOOL_A_MODULE_LOOPBACK_ENABLED]);
+		module_loopback_flags_to_str(val, buf, sizeof(buf));
+		print_string(PRINT_ANY, "loopback-enabled",
+			     "loopback-enabled: %s\n",
+			     buf[0] ? buf : "none");
 	}
 
 	close_json_object();
@@ -132,6 +177,13 @@ static const struct param_parser smodule_params[] = {
 		.handler	= nl_parse_lookup_u8,
 		.handler_data	= power_mode_policy_values,
 		.min_argc	= 1,
+	},
+	{
+		.arg		= "loopback-enabled",
+		.type		= ETHTOOL_A_MODULE_LOOPBACK_ENABLED,
+		.handler	= nl_parse_flags_u32,
+		.handler_data	= loopback_types,
+		.min_argc	= 0,
 	},
 	{}
 };

@@ -63,6 +63,12 @@ struct lookup_entry_u8 {
 	uint8_t		val;
 };
 
+/* used by nl_parse_flags_u32() */
+struct flag_entry_u32 {
+	const char	*name;
+	uint32_t	flag;
+};
+
 /* used by nl_parse_byte_str() */
 struct byte_str_parser_data {
 	unsigned int	min_len;
@@ -128,6 +134,10 @@ int nl_parse_lookup_u32(struct nl_context *nlctx, uint16_t type,
 			void *dest);
 /* NLA_U8 represented by a string argument (lookup table) */
 int nl_parse_lookup_u8(struct nl_context *nlctx, uint16_t type,
+		       const void *data, struct nl_msg_buff *msgbuff,
+		       void *dest);
+/* NLA_U32 represented by comma-separated flag names (flag table) */
+int nl_parse_flags_u32(struct nl_context *nlctx, uint16_t type,
 		       const void *data, struct nl_msg_buff *msgbuff,
 		       void *dest);
 /* always fail (for deprecated parameters) */

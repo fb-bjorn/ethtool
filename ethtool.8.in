@@ -522,6 +522,8 @@ ethtool \- query or control network driver and hardware settings
 .I devname
 .RB [ power\-mode\-policy
 .BR high | auto ]
+.RB [ loopback\-enabled
+.IR FLAGS ]
 .HP
 .B ethtool \-\-get\-plca\-cfg
 .I devname
@@ -1708,7 +1710,8 @@ or GENEVE tunnels.
 .RE
 .TP
 .B \-\-show\-module
-Show the transceiver module's parameters.
+Show the transceiver module's parameters, including power mode policy,
+current power mode, loopback capabilities and enabled loopback modes.
 .RE
 .TP
 .B \-\-set\-module
@@ -1722,6 +1725,20 @@ transitioned by the host to high power mode when the first port using it is put
 administratively up and to low power mode when the last port using it is put
 administratively down. The power mode policy can be set before a module is
 plugged-in.
+.TP
+.BI loopback\-enabled \ FLAGS
+Set the enabled CMIS loopback modes on the transceiver module.
+.I FLAGS
+is a comma-separated list of loopback type names. The supported types are:
+.BR media\-side\-output ,
+.BR media\-side\-input ,
+.BR host\-side\-output ,
+.BR host\-side\-input .
+The available modes for a given module are reported by the
+.B loopback\-capabilities
+field in
+.B \-\-show\-module
+output. An empty value disables all loopback modes.
 .RE
 .TP
 .B \-\-get\-plca\-cfg

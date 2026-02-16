@@ -333,6 +333,53 @@ int nl_parse_lookup_u8(struct nl_context *nlctx, uint16_t type,
 	return (type && ethnla_put_u8(msgbuff, type, val)) ? -EMSGSIZE : 0;
 }
 
+/* Parser handler for comma-separated flags. Expects a string argument with
+ * comma-delimited flag names, looks each up in a table, ORs them together,
+ * generates NLA_U32 or fills uint32_t variable. The @data parameter is a
+ * null terminated array of struct flag_entry_u32. If no argument is available
+ * (min_argc == 0 and no more args), flags default to 0.
+ */
+int nl_parse_flags_u32(struct nl_context *nlctx, uint16_t type,
+		       const void *data, struct nl_msg_buff *msgbuff,
+		       void *dest)
+{
+	const struct flag_entry_u32 *tbl = data;
+	uint32_t flags = 0;
+
+	if (nlctx->argc > 0) {
+		const char *arg = *nlctx->argp;
+
+		nlctx->argp++;
+		nlctx->argc--;
+
+		while (*arg) {
+			const char *end = strchr(arg, ',');
+			size_t len = end ? (size_t)(end - arg) : strlen(arg);
+			bool found = false;
+			unsigned int i;
+
+			for (i = 0; tbl[i].name; i++) {
+				if (strlen(tbl[i].name) == len &&
+				    !memcmp(arg, tbl[i].name, len)) {
+					flags |= tbl[i].flag;
+					found = true;
+					break;
+				}
+			}
+			if (!found) {
+				parser_err_invalid_value(nlctx, arg);
+				return -EINVAL;
+			}
+
+			arg = end ? end + 1 : arg + len;
+		}
+	}
+
+	if (dest)
+		*(uint32_t *)dest = flags;
+	return (type && ethnla_put_u32(msgbuff, type, flags)) ? -EMSGSIZE : 0;
+}
+
 /* number of significant bits */
 static unsigned int __nsb(uint32_t x)
 {
